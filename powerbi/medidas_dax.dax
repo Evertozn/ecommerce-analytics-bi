@@ -1,0 +1,120 @@
+-- Medidas DAX organizadas para tabela dedicada [_Medidas] no Power BI
+-- Baseadas no modelo Star Schema: fato_vendas + dim_calendario, dim_cliente, dim_produto, dim_pagamento
+
+-- ==========================================
+-- 1. Receita, Margem e Volume
+-- ==========================================
+
+Receita Bruta =
+CALCULATE(
+    SUM(fato_vendas[receita_bruta]),
+    fato_vendas[status_pedido] = "entregue"
+)
+
+Custo Total =
+CALCULATE(
+    SUM(fato_vendas[custo_total]),
+    fato_vendas[status_pedido] = "entregue"
+)
+
+Margem Bruta =
+[Receita Bruta] - [Custo Total]
+
+Margem % =
+DIVIDE([Margem Bruta], [Receita Bruta], 0)
+
+Pedidos Entregues =
+CALCULATE(
+    DISTINCTCOUNT(fato_vendas[pedido_id]),
+    fato_vendas[status_pedido] = "entregue"
+)
+
+Total Pedidos =
+DISTINCTCOUNT(fato_vendas[pedido_id])
+
+Ticket Medio =
+DIVIDE([Receita Bruta], [Pedidos Entregues], 0)
+
+Taxa Cancelamento % =
+VAR PedidosCancelados =
+    CALCULATE(
+        DISTINCTCOUNT(fato_vendas[pedido_id]),
+        fato_vendas[status_pedido] = "cancelado"
+    )
+RETURN
+    DIVIDE(PedidosCancelados, [Total Pedidos], 0)
+
+-- ==========================================
+-- 2. Inteligencia de Tempo (Time Intelligence)
+-- ==========================================
+
+Receita Mes Anterior =
+CALCULATE(
+    [Receita Bruta],
+    DATEADD(dim_calendario[data], -1, MONTH)
+)
+
+Variacao MoM % =
+DIVIDE(
+    [Receita Bruta] - [Receita Mes Anterior],
+    [Receita Mes Anterior],
+    BLANK()
+)
+
+Receita YTD =
+TOTALYTD(
+    [Receita Bruta],
+    dim_calendario[data]
+)
+
+Receita Por Data Entrega =
+CALCULATE(
+    [Receita Bruta],
+    USERELATIONSHIP(fato_vendas[data_entrega_sk], dim_calendario[data_sk])
+)
+
+-- ==========================================
+-- 3. Logistica e Satisfacao
+-- ==========================================
+
+SLA Entrega No Prazo % =
+VAR PedidosNoPrazo =
+    CALCULATE(
+        DISTINCTCOUNT(fato_vendas[pedido_id]),
+        fato_vendas[status_pedido] = "entregue",
+        fato_vendas[entregue_no_prazo] = 1
+    )
+RETURN
+    DIVIDE(PedidosNoPrazo, [Pedidos Entregues], 0)
+
+Taxa Atraso % =
+1 - [SLA Entrega No Prazo %]
+
+Nota Media =
+CALCULATE(
+    AVERAGE(fato_vendas[nota_avaliacao]),
+    fato_vendas[status_pedido] = "entregue"
+)
+
+Nota Media No Prazo =
+CALCULATE(
+    [Nota Media],
+    fato_vendas[entregue_no_prazo] = 1
+)
+
+Nota Media Atrasados =
+CALCULATE(
+    [Nota Media],
+    fato_vendas[entregue_no_prazo] = 0
+)
+
+-- ==========================================
+-- 4. Participacao e Curva ABC
+-- ==========================================
+
+Participacao Categoria % =
+DIVIDE(
+    [Receita Bruta],
+    CALCULATE([Receita Bruta], ALLSELECTED(dim_produto[categoria])),
+    0
+)

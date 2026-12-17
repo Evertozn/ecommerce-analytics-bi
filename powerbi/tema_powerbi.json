@@ -1,0 +1,32 @@
+{
+  "name": "Ecommerce BI Slate",
+  "dataColors": [
+    "#1B4965",
+    "#2A9D8F",
+    "#E76F51",
+    "#E9C46A",
+    "#5FA8D3",
+    "#264653",
+    "#8AB17D",
+    "#F4A261"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1F2937",
+  "tableAccent": "#1B4965",
+  "good": "#2A9D8F",
+  "neutral": "#E9C46A",
+  "bad": "#E76F51",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "title": [
+          {
+            "fontColor": { "solid": { "color": "#111827" } },
+            "fontFamily": "Segoe UI Semibold",
+            "fontSize": 12
+          }
+        ]
+      }
+    }
+  }
+}
